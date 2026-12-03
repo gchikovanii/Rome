@@ -2,8 +2,8 @@ name: price-check
 
 on:
   schedule:
-    # 10:30, 16:30, 22:30 Tbilisi time (UTC+4). GitHub cron is UTC and can run a few minutes late.
-    - cron: "30 6,12,18 * * *"
+    # 09:00, 14:00, 16:00, 20:00 Tbilisi time (UTC+4). GitHub cron is UTC and can run a few minutes late.
+    - cron: "0 5,10,12,16 * * *"
   workflow_dispatch: {}   # "Run workflow" button for manual checks
 
 permissions:

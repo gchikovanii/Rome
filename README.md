@@ -1,6 +1,6 @@
 # Rome Trip Watcher (100% free)
 
-Checks Wizz Air Kutaisi ⇄ Rome Fiumicino (2 people) and Booking.com Rome hotels 3× a day, emails bargains, shows a dashboard.
+Checks Wizz Air Kutaisi ⇄ Rome Fiumicino (2 people) and Booking.com Rome hotels 4× a day, emails bargains, shows a dashboard.
 
 ## Setup (≈15 min)
 1. **GitHub**: push all files to `https://github.com/gchikovanii/Rome` (keep it **public**: unlimited free Actions minutes).
@@ -16,7 +16,7 @@ Checks Wizz Air Kutaisi ⇄ Rome Fiumicino (2 people) and Booking.com Rome hotel
 The dashboard already reads `https://raw.githubusercontent.com/gchikovanii/Rome/main/data/history.json`
 (set in `index.html` as `DATA_URL`). Bot commits contain `[skip netlify]`, so they don't trigger deploys.
 
-Schedule: 10:30, 16:30 and 22:30 Tbilisi time (edit the cron in `.github/workflows/check.yml`).
+Schedule: 09:00, 14:00, 16:00 and 20:00 Tbilisi time (edit the cron in `.github/workflows/check.yml`).
 Thresholds, dates and filters: `config.json`.
 
 ## If a check fails
@@ -31,4 +31,4 @@ set "GMAIL_APP_PASSWORD=xxxxxxxxxxxxxxxx"
 python checker\check.py
 git add data && git commit -m "price check [skip netlify]" && git pull --rebase && git push
 ```
-Put those lines in a `.bat` file and schedule it 3× a day with Windows Task Scheduler. Then disable the GitHub workflow (Actions → price-check → ⋯ → Disable workflow) so the two don't clash.
+Put those lines in a `.bat` file and schedule it 4× a day with Windows Task Scheduler. Then disable the GitHub workflow (Actions → price-check → ⋯ → Disable workflow) so the two don't clash.

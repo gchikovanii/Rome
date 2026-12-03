@@ -1,6 +1,6 @@
 """
 Trip price watcher: Wizz Air KUT->ROM + Booking.com Rome hotels.
-Runs 3x/day from GitHub Actions (or locally), appends results to data/history.json
+Runs 4x/day from GitHub Actions (or locally), appends results to data/history.json
 and emails a bargain alert via Gmail SMTP.
 
 Env vars (GitHub repo secrets):
