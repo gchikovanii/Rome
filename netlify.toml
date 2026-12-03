@@ -1,4 +1,6 @@
 [build]
   publish = "."
+  # Plain static site: nothing to build. This overrides any build command set in the Netlify UI.
+  command = "echo static site, nothing to build"
   # Bot commits contain "[skip netlify]", so they do not trigger deploys.
   # The page reads data live from GitHub, so it is always up to date anyway.
