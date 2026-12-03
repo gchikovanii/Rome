@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rome Trip Watcher</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1b;--mute:#76736b;--line:#e4e0d6;--flight:#c2185b;--hotel:#1565c0;--good:#2e7d32;--bad:#b23b3b}
+  @media (prefers-color-scheme:dark){:root{--bg:#141413;--card:#1e1e1c;--ink:#f1efe8;--mute:#9a978e;--line:#2f2e2a;--flight:#f06292;--hotel:#64b5f6;--good:#81c784;--bad:#e57373}}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+  main{max-width:1050px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:26px;margin:0 0 4px}
+  .sub{color:var(--mute);margin:0 0 22px}
+  .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .label{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+  .big{font-size:30px;font-weight:700;margin:4px 0}
+  .dots{display:flex;gap:8px;margin:10px 0 4px}
+  .dot{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mute)}
+  .dot.on{background:var(--good);border-color:var(--good);color:#fff}
+  .dot.err{background:var(--bad);border-color:var(--bad);color:#fff}
+  .tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+  .tag.yes{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+  .tag.no{background:color-mix(in srgb,var(--mute) 15%,transparent);color:var(--mute)}
+  .tag.err{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+  a{color:inherit}
+  .charts{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));margin-top:14px}
+  @media (max-width:500px){.charts{grid-template-columns:1fr}}
+  .chartbox{position:relative;height:260px}
+  .range{display:flex;gap:18px;color:var(--mute);font-size:13px;margin-top:8px}
+  .range b{color:var(--ink)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+  th{color:var(--mute);font-weight:500}
+  td.num{font-variant-numeric:tabular-nums}
+  ul.deals{margin:8px 0 0;padding-left:18px}
+  .err-msg{color:var(--bad);font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>🇮🇹 Rome Trip Watcher</h1>
+  <p class="sub" id="sub">Kutaisi ⇄ Rome · 17 → 22 Mar 2027 · 2 people</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="label">Checks today (Tbilisi time)</div>
+      <div class="dots" id="dots"></div>
+      <div id="todayTxt" class="sub" style="margin:0"></div>
+    </div>
+    <div class="card">
+      <div class="label">✈️ Wizz Air · latest total for 2</div>
+      <div class="big" id="fNow">–</div>
+      <div id="fMeta"></div>
+    </div>
+    <div class="card">
+      <div class="label">🏨 Cheapest matching hotel (5 nights)</div>
+      <div class="big" id="hNow">–</div>
+      <div id="hMeta"></div>
+    </div>
+  </div>
+
+  <div class="charts">
+    <div class="card">
+      <div class="label">Flight price over time (GEL, 2 people)</div>
+      <div class="chartbox"><canvas id="fChart"></canvas></div>
+      <div class="range" id="fRange"></div>
+    </div>
+    <div class="card">
+      <div class="label">Cheapest hotel over time (GEL incl. taxes)</div>
+      <div class="chartbox"><canvas id="hChart"></canvas></div>
+      <div class="range" id="hRange"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px" id="dealsCard" hidden>
+    <div class="label">🔥 Current hotel bargains</div>
+    <ul class="deals" id="deals"></ul>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="label">Recent checks</div>
+    <table><thead><tr><th>When</th><th>Flight (2p)</th><th>Hotel cheapest</th><th>Matches</th></tr></thead>
+    <tbody id="rows"></tbody></table>
+  </div>
+</main>
+
+<script>
+// ⬇️ CHANGE THIS to your repo: https://raw.githubusercontent.com/<user>/<repo>/main/data/history.json
+const DATA_URL = "https://raw.githubusercontent.com/gchikovanii/Rome/main/data/history.json";
+const FALLBACK_URL = "data/history.json";
+const TZ = "Asia/Tbilisi";
+
+const fmtGel = v => v == null ? "–" : Math.round(v).toLocaleString("en-US") + " ₾";
+const dayKey = d => new Intl.DateTimeFormat("en-CA",{timeZone:TZ}).format(d);
+const timeStr = d => new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit"}).format(d);
+const dtStr = d => new Intl.DateTimeFormat("en-GB",{timeZone:TZ,day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}).format(d);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function load(){
+  for (const u of [DATA_URL + "?t=" + Date.now(), FALLBACK_URL + "?t=" + Date.now()]){
+    try { const r = await fetch(u, {cache:"no-store"}); if (r.ok) return await r.json(); } catch(e){}
+  }
+  return {checks:[]};
+}
+
+function rangeHtml(vals){
+  if (!vals.length) return "No data yet";
+  const min = Math.min(...vals), max = Math.max(...vals), avg = vals.reduce((a,b)=>a+b,0)/vals.length;
+  return `<span>Low <b>${fmtGel(min)}</b></span><span>High <b>${fmtGel(max)}</b></span><span>Avg <b>${fmtGel(avg)}</b></span>`;
+}
+
+function chart(id, labels, values, target, color){
+  new Chart(document.getElementById(id), {
+    type:"line",
+    data:{labels, datasets:[
+      {label:"Price", data:values, borderColor:color, backgroundColor:color, tension:.25, pointRadius:3, spanGaps:true},
+      {label:"Bargain target", data:labels.map(()=>target), borderColor:css("--good"), borderDash:[6,5], pointRadius:0, borderWidth:1.5}
+    ]},
+    options:{maintainAspectRatio:false, interaction:{mode:"index",intersect:false},
+      plugins:{legend:{labels:{color:css("--mute"),boxWidth:12}},
+               tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${fmtGel(c.parsed.y)}`}}},
+      scales:{x:{ticks:{color:css("--mute"),maxTicksLimit:8},grid:{display:false}},
+              y:{ticks:{color:css("--mute"),callback:v=>v+" ₾"},grid:{color:css("--line")}}}}
+  });
+}
+
+(async () => {
+  const h = await load();
+  const checks = (h.checks || []).map(c => ({...c, d:new Date(c.ts)}));
+  const cfg = h.config || {flight:{max_total_gel:800}, hotel:{max_total_gel:1300}};
+  const fMax = cfg.flight.max_total_gel, hMax = cfg.hotel.max_total_gel;
+
+  // Today
+  const today = dayKey(new Date());
+  const todays = checks.filter(c => dayKey(c.d) === today);
+  const dots = document.getElementById("dots");
+  for (let i=0;i<3;i++){
+    const c = todays[i], el = document.createElement("div");
+    el.className = "dot" + (c ? ((c.flight?.ok || c.hotel?.ok) ? " on" : " err") : "");
+    el.textContent = c ? timeStr(c.d) : "–";
+    el.style.width = c ? "auto" : ""; el.style.padding = c ? "0 8px" : ""; el.style.borderRadius = c ? "99px" : "";
+    dots.appendChild(el);
+  }
+  document.getElementById("todayTxt").textContent =
+    `${todays.length} of 3 requests made today` + (checks.length ? ` · last: ${dtStr(checks.at(-1).d)}` : "");
+
+  // Latest cards
+  const last = checks.at(-1);
+  if (last){
+    const f = last.flight || {};
+    document.getElementById("fNow").textContent = f.ok ? fmtGel(f.total_gel) : "—";
+    document.getElementById("fMeta").innerHTML = f.ok
+      ? `<span class="tag ${f.bargain?'yes':'no'}">${f.bargain?'BARGAIN':'target ≤ '+fmtGel(fMax)}</span> · <a href="${esc(f.url)}" target="_blank" rel="noopener">open Wizz Air</a>`
+      : `<span class="tag err">check failed</span> <div class="err-msg">${esc(f.error)}</div>`;
+    const ho = last.hotel || {}, ch = ho.cheapest;
+    document.getElementById("hNow").textContent = ch ? fmtGel(ch.total_gel) : "—";
+    document.getElementById("hMeta").innerHTML = ho.ok
+      ? (ch ? `<span class="tag ${ch.total_gel<=hMax?'yes':'no'}">${ch.total_gel<=hMax?'BARGAIN':'target ≤ '+fmtGel(hMax)}</span> · <a href="${esc(ch.url)}" target="_blank" rel="noopener">${esc(ch.name)}</a> · ⭐${ch.rating} · ${ch.km?.toFixed(1)} km`
+            : `No hotel matched the filters`) + ` · <a href="${esc(ho.url)}" target="_blank" rel="noopener">search</a>`
+      : `<span class="tag err">check failed</span> <div class="err-msg">${esc(ho.error)}</div>`;
+    if (ho.bargains?.length){
+      document.getElementById("dealsCard").hidden = false;
+      document.getElementById("deals").innerHTML = ho.bargains.map(x =>
+        `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a> · <b>${fmtGel(x.total_gel)}</b> · ⭐${x.rating} · ${x.km?.toFixed(1)} km</li>`).join("");
+    }
+  }
+
+  // Charts
+  const labels = checks.map(c => dtStr(c.d));
+  const fVals = checks.map(c => c.flight?.ok ? c.flight.total_gel : null);
+  const hVals = checks.map(c => c.hotel?.cheapest?.total_gel ?? null);
+  chart("fChart", labels, fVals, fMax, css("--flight"));
+  chart("hChart", labels, hVals, hMax, css("--hotel"));
+  document.getElementById("fRange").innerHTML = rangeHtml(fVals.filter(v=>v!=null));
+  document.getElementById("hRange").innerHTML = rangeHtml(hVals.filter(v=>v!=null));
+
+  // Table
+  document.getElementById("rows").innerHTML = checks.slice(-15).reverse().map(c => `
+    <tr><td>${dtStr(c.d)}</td>
+    <td class="num">${c.flight?.ok ? fmtGel(c.flight.total_gel) + (c.flight.bargain?' 🔥':'') : '<span class="tag err">error</span>'}</td>
+    <td class="num">${c.hotel?.ok ? fmtGel(c.hotel.cheapest?.total_gel) + (c.hotel.bargains?.length?' 🔥':'') : '<span class="tag err">error</span>'}</td>
+    <td class="num">${c.hotel?.matching ?? '–'}</td></tr>`).join("") || `<tr><td colspan="4">No checks yet. Run the GitHub workflow once.</td></tr>`;
+})();
+</script>
+</body>
+</html>

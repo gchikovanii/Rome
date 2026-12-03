@@ -1,0 +1,57 @@
+name: price-check
+
+on:
+  schedule:
+    # 09:07, 15:07, 21:07 Tbilisi time (UTC+4). GitHub cron is UTC and can run a few minutes late.
+    - cron: "7 5,11,17 * * *"
+  workflow_dispatch: {}   # "Run workflow" button for manual checks
+
+permissions:
+  contents: write
+
+concurrency:
+  group: price-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          pip install -r checker/requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Check prices
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_TO: ${{ secrets.NOTIFY_TO }}
+        run: python checker/check.py
+
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name "trip-watcher-bot"
+          git config user.email "trip-watcher-bot@users.noreply.github.com"
+          git add data/history.json
+          git diff --cached --quiet && exit 0
+          git commit -m "price check $(date -u +%Y-%m-%dT%H:%MZ) [skip netlify]"
+          git pull --rebase
+          git push
+
+      - name: Upload debug screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-screens
+          path: debug/
+          if-no-files-found: ignore
+          retention-days: 5

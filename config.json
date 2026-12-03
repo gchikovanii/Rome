@@ -1,0 +1,25 @@
+{
+  "timezone": "Asia/Tbilisi",
+  "renotify_hours": 24,
+  "flight": {
+    "origin": "KUT",
+    "destination": "FCO",
+    "depart": "2027-03-17",
+    "return": "2027-03-22",
+    "adults": 2,
+    "max_total_gel": 800,
+    "api_price_is_per_person": true
+  },
+  "hotel": {
+    "city": "Rome",
+    "dest_id": "-126693",
+    "checkin": "2027-03-17",
+    "checkout": "2027-03-22",
+    "adults": 2,
+    "rooms": 1,
+    "max_total_gel": 1300,
+    "min_review": 8.0,
+    "max_km": 4.0,
+    "breakfast_included": true
+  }
+}
