@@ -16,7 +16,7 @@ Checks Wizz Air Kutaisi ⇄ Rome Fiumicino (2 people) and Booking.com Rome hotel
 The dashboard already reads `https://raw.githubusercontent.com/gchikovanii/Rome/main/data/history.json`
 (set in `index.html` as `DATA_URL`). Bot commits contain `[skip netlify]`, so they don't trigger deploys.
 
-Schedule: 09:07, 15:07 and 21:07 Tbilisi time (edit the cron in `.github/workflows/check.yml`).
+Schedule: 10:30, 16:30 and 22:30 Tbilisi time (edit the cron in `.github/workflows/check.yml`).
 Thresholds, dates and filters: `config.json`.
 
 ## If a check fails
