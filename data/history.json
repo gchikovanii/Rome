@@ -50,6 +50,23 @@
     "cheapest": null,
     "bargains": []
    }
+  },
+  {
+   "ts": "2026-12-05T17:59:59+04:00",
+   "flight": {
+    "ok": false,
+    "url": "https://www.wizzair.com/en-gb/booking/select-flight/KUT/FCO/2027-03-17/2027-03-22/2/0/0/null",
+    "error": "Wizz Air search API response not captured (blocked or page changed)"
+   },
+   "hotel": {
+    "ok": true,
+    "url": "https://www.booking.com/searchresults.en-gb.html?ss=Rome&dest_id=-126693&dest_type=city&checkin=2027-03-17&checkout=2027-03-22&group_adults=2&no_rooms=1&group_children=0&selected_currency=GEL&lang=en-gb&order=price&nflt=mealplan%3D1%3Breview_score%3D80%3Bdistance%3D5000",
+    "error": null,
+    "scanned": 20,
+    "matching": 0,
+    "cheapest": null,
+    "bargains": []
+   }
   }
  ],
  "notified": {},
